@@ -221,3 +221,55 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Node.js dependencies
+node_modules/
+/.stylesync-local/
+.vite/
+.cache/
+.npm/
+
+# Environment-specific secrets (keep example templates trackable)
+.env.*
+!.env.example
+.npmrc
+*.pem
+*.key
+*.pfx
+*.p12
+secrets/
+secrets.json
+credentials.json
+kaggle.json
+
+# Local databases
+*.db
+*.sqlite
+*.sqlite3
+*.sqlite-journal
+*.db-wal
+*.db-shm
+*.sqlite*-wal
+*.sqlite*-shm
+
+# User-uploaded images
+uploads/
+user_uploads/
+user-uploads/
+private_images/
+private-images/
+
+# Training datasets
+datasets/
+training_data/
+/data/*
+!/data/.gitkeep
+
+# Large model checkpoints and weights
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.onnx
+*.weights
+ml/models/checkpoints/

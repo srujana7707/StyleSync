@@ -1,0 +1,23 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ivory: #fffaf3;
+  --color-plum: #60294e;
+  --color-muted: #61575b;
+  --color-line: #e8dbd3;
+  --font-serif: Georgia, 'Times New Roman', serif;
+}
+
+body {
+  background: var(--color-ivory);
+  color: #30292e;
+  font-family: "Segoe UI", system-ui, sans-serif;
+}
+
+.wrap { width: min(90%, 1180px); margin-inline: auto; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid #925028; outline-offset: 4px; }
+
+.action {
+  @apply inline-flex items-center gap-4 rounded-full bg-plum px-6 py-3 font-semibold text-white hover:bg-[#47203b];
+}
