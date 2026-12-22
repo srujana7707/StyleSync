@@ -1,0 +1,41 @@
+import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
+
+from PIL import Image
+from torchvision.models import mobilenet_v3_small
+
+from ml import train_classifier as classifier
+
+
+class ClassifierTests(unittest.TestCase):
+    def test_rgb_preprocessing_and_split_selection(self):
+        with TemporaryDirectory() as folder:
+            image = Path(folder) / "gray.png"
+            Image.new("L", (80, 60)).save(image)
+            manifest = Path(folder) / "sample.csv"
+            manifest.write_text(
+                "image_path,label,split\n"
+                "missing.jpg,Unknown,test\n"
+                "other.jpg,Tops,val\n"
+                f"{image},Sarees,train\n",
+                encoding="utf-8",
+            )
+            train = classifier.Garments("train", manifest)
+            self.assertEqual(len(train), 1)
+            tensor, target = train[0]
+            self.assertEqual(tuple(tensor.shape), (3, 224, 224))
+            self.assertEqual(target, 7)
+            with self.assertRaises(ValueError):
+                classifier.Garments("test", manifest)
+
+    def test_only_new_head_is_trainable(self):
+        # Use the real architecture without downloading weights in unit tests.
+        backbone = mobilenet_v3_small(weights=None)
+        with patch.object(classifier, "mobilenet_v3_small", return_value=backbone) as factory:
+            model = classifier.build_model()
+        factory.assert_called_once_with(weights=classifier.WEIGHTS)
+        self.assertEqual(model.classifier[-1].out_features, 9)
+        trainable = {name for name, param in model.named_parameters() if param.requires_grad}
+        self.assertEqual(trainable, {"classifier.3.weight", "classifier.3.bias"})

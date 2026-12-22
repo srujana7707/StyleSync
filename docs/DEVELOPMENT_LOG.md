@@ -102,3 +102,30 @@ After approval, Codex ran the reviewed `node .stylesync-local/check.mjs` twice w
 The developer reported manually reviewing the landing page and confirming the backend connection indicator. This was a separate check from the automated Chrome runs above.
 
 Codex added Windows setup and verification instructions to the README and expanded Git exclusions for local caches, credentials, private image folders and datasets. Only the directory placeholder under `data/` is intended for Git.
+
+### Day 2 · 22 December 2026 · Myntra manifest
+
+Codex added `ml/build_manifest.py` and ran `.\.venv\Scripts\python.exe ml/build_manifest.py` from the project root. The existing environment had Pillow 13.0.0. Its `load()` method decodes the pixels so a readable header alone cannot qualify an image. The script preserves the catalogue labels and gender, uses project-relative paths and leaves the originals unchanged.
+
+- Of 15,062 matching Apparel products, 15,058 decoded, 4 were missing (39403, 39410, 39401, 39425) and 0 were unreadable.
+- Counts by label were Tshirts 6,431, Shirts 3,136, Kurtas 1,839, Tops 1,533, Jeans 564, Shorts 456, Dresses 390, Sarees 427 and Sweatshirts 282. Catalogue gender totals were Men 9,104, Women 5,877 and Unisex 77.
+- `.\.venv\Scripts\python.exe -m unittest ml.test_build_manifest` passed one test covering filters, output, missing files, invalid headers and truncated pixels. A separate CSV check matched every output ID, path, label and gender against the catalogue and confirmed the four omitted files were absent.
+- `git check-ignore -v` confirmed the CSV and a dataset JPEG match `/data/*`. Git reported the whole Myntra directory ignored and only `data/.gitkeep` tracked under data.
+- The classes are unevenly represented. Decoding does not verify label accuracy or distinguish standalone and model-worn images. No training or model evaluation was performed.
+
+### Day 2 · Reproducible train, validation and test splits
+
+Codex ran `.\.venv\Scripts\python.exe ml/split_manifest.py` from the project root with Python 3.12.10. The standard-library script groups files by SHA-256 across all labels, shuffles with seed 42 and assigns larger groups first. Each label reserves about 10% each for validation and testing. The remaining rows go to training.
+
+- All 15,058 product IDs were unique. Train had 12,046 rows, validation 1,506 and test 1,506. Each split had all nine labels. The script prints the full breakdown by label and catalogue gender. Only labels were stratified, so rare gender combinations can be absent.
+- There were 320 duplicate groups with 322 extra copies. A separate byte comparison found 14,736 distinct files and no identical files across splits. Visually similar files with different bytes may still cross splits.
+- A second run produced byte-identical output. The original manifest checksum stayed unchanged and every original row matched in order after excluding the new split column. Git ignored `data/myntra/manifest_with_splits.csv` via `/data/*`.
+- `.\.venv\Scripts\python.exe -m unittest ml.test_split_manifest` passed both tests, including duplicate ID rejection, identical files across labels, split proportions, missing assignments and missing label coverage.
+
+### Day 2 · CUDA classifier smoke test
+
+Codex added `ml/train_classifier.py` and ran `.\.venv\Scripts\python.exe ml/train_classifier.py --smoke-test` from the project root. PyTorch 2.11.0+cu128 and torchvision 0.26.0+cu128 were already installed. The sandbox initially denied creation of the Torch user cache (WinError 5). The approved retry downloaded and hash-checked the official MobileNetV3 Small weights.
+
+- Converted images to RGB and used the default pretrained weight transforms. Fixed IDs 0–8 follow the label order in `ml/build_manifest.py`. Only the new nine-output linear layer trains. Frozen batch normalization stays in evaluation mode.
+- NVIDIA GeForce RTX 5060 Laptop GPU, seed 42, batch size 8, zero loader workers. Both batches had shape (8, 3, 224, 224) and logits (8, 9). Training cross-entropy was 2.449378. Backpropagation and one Adam step at 0.001 produced a verified change in classifier weights. Evaluation with gradients disabled gave validation loss 2.221799.
+- All five tests passed with `.\.venv\Scripts\python.exe -m unittest ml.test_train_classifier ml.test_build_manifest ml.test_split_manifest`. Git ignores the optional head checkpoint. Full training via `--epochs` and saving were not run. No test images were loaded. These single batches do not measure model quality.
