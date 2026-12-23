@@ -129,3 +129,38 @@ Codex added `ml/train_classifier.py` and ran `.\.venv\Scripts\python.exe ml/trai
 - Converted images to RGB and used the default pretrained weight transforms. Fixed IDs 0–8 follow the label order in `ml/build_manifest.py`. Only the new nine-output linear layer trains. Frozen batch normalization stays in evaluation mode.
 - NVIDIA GeForce RTX 5060 Laptop GPU, seed 42, batch size 8, zero loader workers. Both batches had shape (8, 3, 224, 224) and logits (8, 9). Training cross-entropy was 2.449378. Backpropagation and one Adam step at 0.001 produced a verified change in classifier weights. Evaluation with gradients disabled gave validation loss 2.221799.
 - All five tests passed with `.\.venv\Scripts\python.exe -m unittest ml.test_train_classifier ml.test_build_manifest ml.test_split_manifest`. Git ignores the optional head checkpoint. Full training via `--epochs` and saving were not run. No test images were loaded. These single batches do not measure model quality.
+
+### Day 3 · Full MobileNetV3 Small training, 23 December 2026
+
+Codex started from clean c84ccfc. The original `--help` offered a smoke test or full epochs with a final head save. PyTorch 2.11.0+cu128 ran a CUDA tensor operation on the NVIDIA GeForce RTX 5060 Laptop GPU. Manifest checks confirmed 15,058 unique IDs and paths, nine classes per split, and all train and validation files present. Only manifest metadata was checked for the 1,506 test rows. No test photos were opened or duplicate hashes recomputed.
+
+Codex added validation metrics and selection by highest macro F1 so each class counts equally. From the project root, run `.\.venv\Scripts\python.exe -u ml/train_classifier.py --epochs 10` with the Day 2 data and cached pretrained weights. Each pass uses all 12,046 training and 1,506 validation examples. RGB images use the default pretrained resize, 224px center crop and normalization. With no random augmentation, frozen features can be computed once in batches of 64 and reused in RAM. Dropout remains active for training. Only the nine-output linear layer learns (seed 42, batch 8, cross-entropy, Adam at 0.001).
+
+| Epoch | Validation accuracy | Macro F1 |
+|---|---:|---:|
+| 1 | 0.875166 | 0.848054 |
+| 2 | 0.887782 | 0.846529 |
+| 3 | 0.896414 | 0.862369 |
+| 4 | 0.887118 | 0.833685 |
+| 5 | 0.905710 | 0.873377 |
+| 6 | 0.900398 | 0.865555 |
+| 7 | 0.888446 | 0.847122 |
+| **8** | **0.907039** | **0.879562** |
+| 9 | 0.900398 | 0.868832 |
+| 10 | 0.905710 | 0.855734 |
+
+Epoch 8 got 1,366 right. Rows show true labels and columns 0–8 show predictions in the same order.
+
+| ID | Category | Recall | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 0 | Tshirts | 93.16% |599|1|1|37|0|2|1|0|2|
+| 1 | Shirts | 94.90% |4|298|2|7|0|1|1|0|1|
+| 2 | Kurtas | 89.13% |2|4|164|6|0|0|8|0|0|
+| 3 | Tops | 73.86% |24|3|9|113|0|0|3|0|1|
+| 4 | Jeans | 98.21% |0|0|0|0|55|1|0|0|0|
+| 5 | Shorts | 100% |0|0|0|0|0|46|0|0|0|
+| 6 | Dresses | 64.10% |0|0|8|5|0|0|25|1|0|
+| 7 | Sarees | 100% |0|0|0|0|0|0|0|43|0|
+| 8 | Sweatshirts | 82.14% |3|1|0|1|0|0|0|0|23|
+
+Codex reloaded the ignored local `ml/models/classifier_head.pt` into the matching pretrained model and independently counted predictions from the original validation images. The matrix and macro F1 matched. All seven tests passed with `.\.venv\Scripts\python.exe -m unittest ml.test_train_classifier ml.test_build_manifest ml.test_split_manifest`, including cached feature equivalence and zero recall. Dresses were often called kurtas or tops, and tops confused with T-shirts. Small classes have uncertain estimates. Validation guided selection. Held-out testing, separate standalone and model-worn scores, and screenshot performance remain unmeasured.
