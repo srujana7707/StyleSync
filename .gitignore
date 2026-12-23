@@ -273,3 +273,4 @@ training_data/
 *.onnx
 *.weights
 ml/models/checkpoints/
+/ml/results/
