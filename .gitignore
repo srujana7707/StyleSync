@@ -244,6 +244,7 @@ kaggle.json
 
 # Local databases
 *.db
+*.db-journal
 *.sqlite
 *.sqlite3
 *.sqlite-journal

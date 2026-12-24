@@ -1,12 +1,13 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import ConnectionStatus from './ConnectionStatus'
+import Wardrobe from './Wardrobe'
 import wardrobe from './wardrobe.svg'
 
 const features = [
   {
     title: 'My Wardrobe',
-    description: 'Keep your clothes together in a digital wardrobe.',
-    detail: 'You’ll be able to add a garment with a photo, a shopping screenshot or just a description, then check and edit its details.',
+    description: 'Try AI category suggestions with a garment photo or shopping screenshot.',
+    href: '#wardrobe',
     icon: 'M12 9V7a2.5 2.5 0 1 0-2.5-2.5M12 9 2 16q-2 2 1 2h18q3 0 1-2Z',
   },
   {
@@ -30,7 +31,7 @@ function Icon({ path }) {
   </svg>
 }
 
-function Header({ onSelect }) {
+function Header({ onSelect, inWardrobe }) {
   return (
     <header className="border-b border-line">
       <div className="wrap flex flex-wrap items-center justify-between gap-4 py-5">
@@ -38,8 +39,9 @@ function Header({ onSelect }) {
           <Icon path={features[0].icon + 'M19 2v6m-3-3h6'} /> StyleSync
         </a>
         <nav aria-label="Main" className="order-last mx-auto flex w-full max-w-[19rem] flex-wrap justify-center gap-x-6 gap-y-3 text-sm font-medium sm:max-w-none lg:order-none lg:mx-0 lg:w-auto">
-          <a aria-current="page" className="border-b-2 border-plum pb-1 text-plum" href="#home">Home</a>
-          {features.map(feature => (
+          <a aria-current={inWardrobe ? undefined : 'page'} className="pb-1 hover:underline" href="#home">Home</a>
+          <a aria-current={inWardrobe ? 'page' : undefined} className="pb-1 hover:underline" href="#wardrobe">My Wardrobe</a>
+          {features.slice(1).map(feature => (
             <button key={feature.title} aria-haspopup="dialog" className="pb-1 hover:underline"
               onClick={() => onSelect(feature)}>{feature.title}</button>
           ))}
@@ -52,15 +54,17 @@ function Header({ onSelect }) {
 
 function FeatureCard({ feature, onSelect }) {
   return (
-    <article className="rounded-3xl border border-line bg-white/60 p-6">
+    <article className="relative rounded-3xl border border-line bg-white/60 p-6">
       <div className="flex items-center justify-between gap-2 text-plum">
         <Icon path={feature.icon} />
-        <span className="rounded-full bg-[#f4e7eb] px-3 py-1 text-xs font-medium">Under development</span>
+        <span className="rounded-full bg-[#f4e7eb] px-3 py-1 text-xs font-medium">{feature.href ? 'AI suggestions' : 'Under development'}</span>
       </div>
       <h3 className="mt-5 font-serif text-[1.35rem] font-semibold leading-snug">
-        <button aria-haspopup="dialog" className="text-left text-balance hover:underline" onClick={() => onSelect(feature)}>
+        {feature.href ? <a href={feature.href} className="after:absolute after:inset-0 hover:underline">
+          {feature.title} <span aria-hidden="true">↗</span>
+        </a> : <button aria-haspopup="dialog" className="text-left text-balance hover:underline" onClick={() => onSelect(feature)}>
           {feature.title}<span aria-hidden="true">&nbsp;↗</span>
-        </button>
+        </button>}
       </h3>
       <p className="mt-2 text-muted">{feature.description}</p>
 
@@ -70,15 +74,24 @@ function FeatureCard({ feature, onSelect }) {
 
 export default function App() {
   const dialog = useRef(null)
-  const [selected, setSelected] = useState(features[0])
+  const [selected, setSelected] = useState(features[1])
+  const [inWardrobe, setInWardrobe] = useState(location.hash === '#wardrobe')
+  useEffect(() => {
+    function navigate() {
+      setInWardrobe(location.hash === '#wardrobe')
+    }
+    window.addEventListener('hashchange', navigate)
+    return () => window.removeEventListener('hashchange', navigate)
+  }, [])
   function showFeature(feature) {
     setSelected(feature)
     dialog.current.showModal()
   }
   return (
     <div id="home">
-      <Header onSelect={showFeature} />
+      <Header onSelect={showFeature} inWardrobe={inWardrobe} />
       <main className="wrap">
+        {inWardrobe ? <Wardrobe /> : <>
         <section className="grid items-center gap-4 py-10 md:grid-cols-2 lg:py-14">
           <div>
             <h1 className="font-serif text-[clamp(3rem,6.4vw,5.9rem)] leading-[1.03] tracking-[-0.05em]">
@@ -90,13 +103,14 @@ export default function App() {
           <img src={wardrobe} alt="" width="600" height="480" className="w-full" />
         </section>
         <section id="explore" className="border-t border-line pt-9 pb-16">
-          <h2 className="mb-6 font-serif text-4xl tracking-tight">What’s coming to StyleSync</h2>
+          <h2 className="mb-6 font-serif text-4xl tracking-tight">Explore StyleSync</h2>
           <div className="grid gap-5 lg:grid-cols-3">
             {features.map(feature => (
               <FeatureCard key={feature.title} feature={feature} onSelect={showFeature} />
             ))}
           </div>
         </section>
+        </>}
       </main>
       <dialog ref={dialog} aria-label={selected.title} className="m-auto w-[90%] max-w-md rounded-3xl bg-ivory p-8 backdrop:bg-black/40">
         <p className="text-sm font-semibold text-plum">Under development</p>

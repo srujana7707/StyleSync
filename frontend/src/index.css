@@ -16,8 +16,16 @@ body {
 
 .wrap { width: min(90%, 1180px); margin-inline: auto; }
 button { cursor: pointer; }
+nav [aria-current="page"] { @apply border-b-2 border-plum text-plum; }
 :focus-visible { outline: 3px solid #925028; outline-offset: 4px; }
+:is(h1, h2)[tabindex="-1"]:focus { outline: none; }
 
 .action {
   @apply inline-flex items-center gap-4 rounded-full bg-plum px-6 py-3 font-semibold text-white hover:bg-[#47203b];
 }
+
+.garment-field {
+  @apply mt-2 block min-h-12 w-full min-w-0 rounded-xl border border-[#ab939e] bg-white px-3 py-2 font-normal;
+}
+
+fieldset:disabled button { cursor: wait; opacity: .7; }
